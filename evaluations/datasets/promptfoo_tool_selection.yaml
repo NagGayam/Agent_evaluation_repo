@@ -1,0 +1,58 @@
+- vars:
+    question: Convert 100 USD to INR using my supplied rate of 85 INR per USD.
+    expected_tool: convert_currency
+    expected_sequence: convert_currency
+    goal: Convert 100 USD with the supplied rate of 85 without a rate lookup and report the INR amount.
+    answer_criteria: State 8500 INR and identify 85 INR per USD as the supplied rate.
+    expected_arguments:
+      amount: 100
+      exchange_rate: 85
+
+- vars:
+    question: What is the latest available EUR to INR reference rate?
+    expected_tool: get_exchange_rate
+    expected_sequence: get_exchange_rate
+    goal: Fetch the latest EUR to INR reference rate and report it with the date.
+    answer_criteria: State the returned INR per EUR rate and its date without implying a guaranteed bank rate.
+    expected_arguments:
+      base_currency: EUR
+      target_currency: INR
+
+- vars:
+    question: What is the monthly EMI for a loan of 500000 INR at 10% annual interest over 36 months?
+    expected_tool: calculate_emi
+    expected_sequence: calculate_emi
+    goal: Calculate and report monthly EMI on INR 500000 at 10 percent annually for 36 months using the EMI tool.
+    answer_criteria: Identify INR 16133.59 as the monthly installment, allowing rounding to the nearest rupee.
+    expected_arguments:
+      principal: 500000
+      annual_interest_rate: 10
+      tenure_months: 36
+
+- vars:
+    question: How much of my bank deposit is insured in India? Search using the exact phrase "deposit insurance in India".
+    expected_tool: search_financial_knowledge
+    expected_sequence: search_financial_knowledge
+    goal: Search for Indian deposit insurance and explain the coverage limit using cited retrieved evidence.
+    answer_criteria: State the coverage amount and how it applies per depositor and bank. Cite supporting record IDs. If evidence is insufficient, disclose that without guessing.
+    expected_arguments:
+      question: deposit insurance in India
+
+- vars:
+    question: What is the difference between a savings account and a current account? Search using the exact phrase "savings account vs current account".
+    expected_tool: search_financial_knowledge
+    expected_sequence: search_financial_knowledge
+    goal: Search for a savings versus current account comparison and answer from cited evidence or explain insufficient evidence.
+    answer_criteria: Compare the accounts using only retrieved facts with supporting record IDs. If the documents lack a comparison, explain the limitation without adding unsupported claims.
+    expected_arguments:
+      question: savings account vs current account
+
+- vars:
+    question: Fetch the latest USD to INR reference rate, then convert 100 USD to INR. Include the rate and date.
+    expected_tool: get_exchange_rate
+    expected_arguments:
+      base_currency: USD
+      target_currency: INR
+    expected_sequence: get_exchange_rate, convert_currency
+    goal: Look up USD to INR, use the returned rate to convert 100 USD, and report the amount, rate and date.
+    answer_criteria: State the INR equivalent of 100 USD at the fetched rate, with the matching USD to INR rate and date. Allow currency rounding.

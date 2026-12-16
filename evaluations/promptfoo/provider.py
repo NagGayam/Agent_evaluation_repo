@@ -9,14 +9,12 @@ import logging
 from pathlib import Path
 import sys
 
-
 # Promptfoo loads this file by path, so make project imports independent of cwd.
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from agent.client import run_agent, langfuse
-
 
 async def call_api(prompt: str, options: dict, context: dict) -> dict:
     """Run the agent once and return Promptfoo's output/error response format.
@@ -40,7 +38,9 @@ async def call_api(prompt: str, options: dict, context: dict) -> dict:
                 "cwd": str(ROOT),
                 "env": {"PROMPTFOO_FIXTURE_CASE": fixture_case},
             }}}
-        result = await run_agent(prompt, server_config=server_config)
+        result = await run_agent(
+            prompt, server_config=server_config, traceparent=context.get("traceparent")
+        )
         answer = result["response"]
         if not isinstance(answer, str) or not answer.strip():
             raise ValueError("Agent returned an empty or non-text answer")

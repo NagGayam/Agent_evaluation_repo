@@ -10,6 +10,8 @@ from langfuse.langchain import CallbackHandler
 from langchain.agents import create_agent
 from langchain.mcp import MCPAdapter
 from langchain_core.messages import AIMessage, ToolMessage
+from opentelemetry.trace import get_current_span
+from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
 from agent.settings import ROOT
 from dotenv import load_dotenv
 load_dotenv()
@@ -80,7 +82,20 @@ def extract_retrieved_records(messages: list, search_tool_names: set[str]) -> li
     return records
 
 
-async def run_agent(query: str, *, server_config=None) -> dict:
+def _langfuse_context(traceparent):
+    if traceparent is None:
+        return None
+    context = TraceContextTextMapPropagator().extract({"traceparent": traceparent})
+    parent = get_current_span(context).get_span_context()
+    if not parent.is_valid:
+        raise ValueError("Invalid W3C traceparent")
+    return {
+        "trace_id": format(parent.trace_id, "032x"),
+        "parent_span_id": format(parent.span_id, "016x"),
+    }
+
+
+async def run_agent(query: str, *, server_config=None, traceparent=None) -> dict:
     if not isinstance(query, str) or not query.strip():
         raise ValueError("query must be a nonblank string")
     model = ChatOpenAI(model="gpt-4.1-mini", temperature=0)
@@ -99,6 +114,7 @@ async def run_agent(query: str, *, server_config=None) -> dict:
         with langfuse.start_as_current_observation(
             as_type="span",
             name="financial_agent",
+            trace_context=_langfuse_context(traceparent),
             input={"query": query, "prompt": system_prompt},
         ) as span:
             langfuse_handler = CallbackHandler()
