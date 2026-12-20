@@ -10,9 +10,11 @@ from datetime import datetime, timezone
 import argparse
 import json
 import math
+from pathlib import Path
 
 # Load root .env before SDK initialization.
-from agent import settings  # noqa: F401
+from agent.settings import ROOT
+from evaluations.local_results import git_revision, save_results
 from agent.client import run_agent
 from langfuse import Evaluation, get_client
 
@@ -179,6 +181,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--limit", type=int, default=30, choices=range(1, 31), metavar="1-30",
                         help="Maximum dataset items to run (default: 30)")
+    parser.add_argument("--output-dir", type=Path, default=ROOT / "results" / "ragas",
+                        help="Directory for local JSON and HTML reports")
     args = parser.parse_args()
     validate_thresholds()
     try:
@@ -189,6 +193,8 @@ def main():
         run_name = "ragas-baseline-v1-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
         print(f"Experiment: {run_name}")
         print(f"Running {len(items)} items sequentially; up to {len(items) * 5} metric scores.")
+        started_at = datetime.now(timezone.utc).isoformat()
+        revision = git_revision()
         result = langfuse.run_experiment(
             name="RAGAS baseline v1",
             run_name=run_name,
@@ -203,6 +209,12 @@ def main():
         )
         print(f"Experiment completed: {result.run_name}")
         print(f"Langfuse experiment: {result.experiment_url}")
+        saved_path = save_results(
+            result, items, suite="ragas", started_at=started_at, revision=revision,
+            thresholds=THRESHOLDS, threshold_version=THRESHOLD_VERSION,
+            dataset_name=DATASET_NAME, output_dir=args.output_dir,
+        )
+        print(f"Local results: {saved_path} and {saved_path.with_suffix('.html')}")
         fully_scored = sum(set(METRIC_NAMES).issubset({score.name for score in item.evaluations}) for item in result.item_results)
         print(f"Items with all five scores: {fully_scored}/{len(items)}")
         print("Inspect items missing scores for task/evaluator errors; rerunning repeats API usage.")

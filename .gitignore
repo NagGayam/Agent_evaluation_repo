@@ -5,4 +5,8 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 /results/promptfoo/**/*.html
+/results/deepeval/*.json
+/results/deepeval/*.html
+/results/ragas/*.json
+/results/ragas/*.html
 /evaluations/promptfoo/redteam/generated-*.yaml

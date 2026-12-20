@@ -1,4 +1,4 @@
-"""Save experiment evidence as portable JSON without additional API calls."""
+"""Save experiment evidence as JSON and standalone HTML without additional API calls."""
 
 from datetime import datetime, timezone
 import hashlib
@@ -6,6 +6,7 @@ from importlib.metadata import version
 import json
 from pathlib import Path
 import subprocess
+from evaluations.html_report import render_report
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,7 +32,7 @@ def _serialize(value):
 
 
 def save_results(result, scheduled_items, *, started_at, revision, thresholds,
-                 threshold_version, dataset_name, output_dir):
+                 threshold_version, dataset_name, output_dir, suite="deepeval"):
     """Include missing SDK results as ERROR and retain the original evidence."""
     completed = {item.item.id: item for item in result.item_results}
     records = []
@@ -52,10 +53,14 @@ def save_results(result, scheduled_items, *, started_at, revision, thresholds,
                 "threshold": threshold, "status": status,
                 "passed": status == "PASS" if status != "ERROR" else None,
                 "reason": (decision.comment if decision else None) or
-                          (raw.comment if raw else None) or "Metric result missing",
+                          (raw.comment if raw else None) or
+                          (f"Score {raw.value} compared with minimum {threshold}" if raw
+                           else "Metric result missing"),
             }
         statuses = [metric["status"] for metric in metrics.values()]
         status = "ERROR" if "ERROR" in statuses else "FAIL" if "FAIL" in statuses else "PASS"
+        if scores.get("item_status") and scores["item_status"].value == "ERROR":
+            status = "ERROR"
         counts[status] += 1
         records.append({
             "dataset_item_id": source.id, "local_id": (source.metadata or {}).get("local_id"),
@@ -73,14 +78,15 @@ def save_results(result, scheduled_items, *, started_at, revision, thresholds,
     dataset_hash = hashlib.sha256(json.dumps(snapshot, sort_keys=True, ensure_ascii=False,
                                             default=_serialize).encode("utf-8")).hexdigest()
     payload = {
-        "schema_version": 1, "suite": "deepeval", "run_name": result.run_name,
+        "schema_version": 1, "suite": suite, "run_name": result.run_name,
         "started_at": started_at, "finished_at": datetime.now(timezone.utc).isoformat(),
         "code": revision,
         "configuration": {
             "agent_model": "gpt-4.1-mini", "agent_temperature": 0,
             "judge_model": "gpt-4.1-mini", "threshold_version": threshold_version,
             "thresholds": thresholds, "max_concurrency": 1,
-            "packages": {name: version(name) for name in ("deepeval", "langfuse", "langchain", "langchain-openai")},
+            "packages": {name: version(name) for name in (suite, "langfuse", "langchain", "langchain-openai")},
+            **({"embedding_model": "text-embedding-3-small"} if suite == "ragas" else {}),
         },
         "dataset": {"name": dataset_name, "selected_item_count": total,
                     "selected_items_sha256": dataset_hash,
@@ -100,4 +106,7 @@ def save_results(result, scheduled_items, *, started_at, revision, thresholds,
     content = json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False, default=_serialize)
     with destination.open("x", encoding="utf-8") as handle:
         handle.write(content + "\n")
+    html = render_report(json.loads(content))
+    with destination.with_suffix(".html").open("x", encoding="utf-8") as handle:
+        handle.write(html)
     return destination

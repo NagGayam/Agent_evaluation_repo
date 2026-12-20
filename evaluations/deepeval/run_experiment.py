@@ -169,7 +169,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--limit", type=int, choices=range(1, 11), default=1, metavar="1-10")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "results" / "deepeval",
-                        help="Directory for local JSON results (default: results/deepeval)")
+                        help="Directory for local JSON and HTML reports (default: results/deepeval)")
     args = parser.parse_args()
     try:
         dataset = langfuse.get_dataset(DATASET_NAME)
@@ -196,7 +196,7 @@ def main():
             thresholds=THRESHOLDS, threshold_version=THRESHOLD_VERSION,
             dataset_name=DATASET_NAME, output_dir=args.output_dir,
         )
-        print(f"Local results: {saved_path}")
+        print(f"Local results: {saved_path} and {saved_path.with_suffix('.html')}")
         return result
     finally:
         langfuse.flush()

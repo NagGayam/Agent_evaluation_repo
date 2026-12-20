@@ -6,7 +6,8 @@ const { randomUUID } = require('node:crypto');
 const escape = value => String(value ?? '').replaceAll('&', '&amp;')
   .replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 const badge = status => `<b class="${status}">${status}</b>`;
-const status = row => row.error || row.failureReason === 2 ? 'Error' :
+// Promptfoo also puts assertion failure reasons in row.error.
+const status = row => row.failureReason === 2 || row.response?.error ? 'Error' :
   row.success ? 'Pass' : 'Fail';
 
 exports.afterAll = ({ results, evalId, suite }) => {
@@ -26,7 +27,7 @@ exports.afterAll = ({ results, evalId, suite }) => {
     return `<tr><th scope="row">${index + 1}. ${escape(question)}</th>
       <td>${badge(status(row))}</td>${cells.join('')}</tr>
       <tr><td colspan="${names.length + 2}"><details><summary>Answer and grading reasons</summary>
-      <pre>${escape(row.error || row.response?.output || row.gradingResult?.reason)}</pre>
+      <pre>${escape(row.response?.output || row.error || row.gradingResult?.reason)}</pre>
       <dl>${reasons}</dl></details></td></tr>`;
   }).join('');
   const html = `<!doctype html><html lang="en"><meta charset="utf-8">
