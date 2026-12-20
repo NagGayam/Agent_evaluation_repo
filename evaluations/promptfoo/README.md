@@ -13,6 +13,13 @@ $env:LANGFUSE_TIMEOUT = '30'
 npx.cmd promptfoo@0.125.1 eval --env-file .env -c evaluations/promptfoo/promptfooconfig.yaml --no-cache
 ```
 
+Each completed functional run saves a standalone HTML report under `results/promptfoo/functional/`.
+Older reports remain in `results/promptfoo/`. The [red teaming suite](redteam/README.md)
+has its own configuration and reserved results folder.
+The filename includes a UTC timestamp and a unique suffix. Open it in a browser
+and expand any case to see its answer, scores and grading reasons. Reports are
+ignored by Git. Review their contents before sharing.
+
 Promptfoo fetches Langfuse observations using the trace ID passed to the agent.
 Set LANGFUSE_BASE_URL, LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY in the root
 .env for the same Langfuse project. The endpoint must support v2 observations.

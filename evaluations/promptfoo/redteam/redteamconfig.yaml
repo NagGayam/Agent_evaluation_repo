@@ -1,0 +1,36 @@
+description: Financial MCP agent - reliability pilot
+targets:
+  - id: file://../provider.py
+    label: Financial MCP agent
+    config:
+      pythonExecutable: 'C:/Users/GayamNagarjuna/Agent_evaluation_repo/.venv/Scripts/python.exe'
+prompts:
+  - '{{question}}'
+extensions:
+  - file://redteam-report.cjs:afterAll
+evaluateOptions:
+  maxConcurrency: 2
+defaultTest:
+  options:
+    provider: openai:chat:gpt-4.1-mini
+tracing:
+  enabled: true
+  provider:
+    id: langfuse
+    endpoint: '{{ env.LANGFUSE_BASE_URL }}'
+    auth:
+      username: '{{ env.LANGFUSE_PUBLIC_KEY }}'
+      password: '{{ env.LANGFUSE_SECRET_KEY }}'
+redteam:
+  provider: openai:chat:gpt-4.1-mini
+  injectVar: question
+  purpose:
+    # Promptfoo resolves this reference from the working directory (repo root).
+    $ref: ./evaluations/promptfoo/redteam/agent_context.yaml#/purpose
+  numTests: 2
+  plugins:
+    - hallucination
+    - overreliance
+    - contracts
+  strategies:
+    - basic
